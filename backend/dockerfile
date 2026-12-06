@@ -1,0 +1,14 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# Ajusta el puerto si tu API de Python usa otro (por ejemplo 8000 o 5000)
+EXPOSE 8000
+
+# Cambia "main:app" por el módulo y variable de tu app si tiene otro nombre
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

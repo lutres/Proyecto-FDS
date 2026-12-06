@@ -1,0 +1,2622 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Batalla Naval tactica",
+    "description": "Dos jugadores y tablero de 10 por 10",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/salud": {
+      "get": {
+        "tags": [
+          "Salud"
+        ],
+        "summary": "Consultar disponibilidad",
+        "description": "Operación pública que informa disponibilidad del servicio, versión del contrato (1) y comprueba el acceso al repositorio SQLite inicializado.",
+        "operationId": "consultar_salud_api_v1_salud_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Salud"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PERSISTENCIA_NO_DISPONIBLE cuando la base SQLite no responde o no está inicializada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jugadores": {
+      "post": {
+        "tags": [
+          "Jugadores"
+        ],
+        "summary": "Registrar cuenta de jugador",
+        "description": "Registra públicamente una cuenta con nombre (1-80), alias único sin distinguir mayúsculas (3-20) y contraseña (8-64) almacenada con Argon2 mediante pwdlib. Nunca expone el hash ni la contraseña.",
+        "operationId": "crear_jugador_api_v1_jugadores_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroJugadorSolicitud"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JugadorPublico"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALIAS_REPETIDO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Esquema o longitudes inválidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PERSISTENCIA_NO_DISPONIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jugadores/me": {
+      "get": {
+        "tags": [
+          "Jugadores"
+        ],
+        "summary": "Consultar identidad de la sesión actual",
+        "description": "Requiere Authorization: Bearer <token>. Devuelve jugadorId, nombre y alias de la sesión activa.",
+        "operationId": "consultar_mi_perfil_api_v1_jugadores_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JugadorPublico"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/jugadores/me/estadisticas": {
+      "get": {
+        "tags": [
+          "Jugadores"
+        ],
+        "summary": "Consultar estadísticas personales",
+        "description": "Requiere Authorization: Bearer <token>. Devuelve partidasFinalizadas, victorias, derrotas, impactos, casillasAtacadas y precisión calculada sobre los totales de partidas FINALIZADAS únicas.",
+        "operationId": "consultar_mis_estadisticas_api_v1_jugadores_me_estadisticas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadisticasJugador"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sesiones": {
+      "post": {
+        "tags": [
+          "Sesiones"
+        ],
+        "summary": "Iniciar sesión",
+        "description": "Verifica alias y contraseña mediante Argon2 y emite un token opaco aleatorio con vigencia de 12 horas (43200 segundos). En el servidor solo se almacena el hash SHA-256 del token.",
+        "operationId": "crear_sesion_api_v1_sesiones_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginSolicitud"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO (credenciales inválidas)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Esquema inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sesiones/actual": {
+      "delete": {
+        "tags": [
+          "Sesiones"
+        ],
+        "summary": "Cerrar sesión actual",
+        "description": "Invalida únicamente el token Bearer utilizado en la petición sin modificar las partidas en curso.",
+        "operationId": "eliminar_sesion_actual_api_v1_sesiones_actual_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/partidas": {
+      "post": {
+        "tags": [
+          "Partidas"
+        ],
+        "summary": "Crear una nueva partida táctica 10x10",
+        "description": "Genera la flota aleatoria del creador (4 barcos, 11 segmentos), asigna un código único de 6 caracteres A-Z/0-9 y deja la partida en estado ESPERANDO_JUGADOR con revision=0. Operación idempotente por requestId.",
+        "operationId": "endpoint_crear_partida_api_v1_partidas_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearPartidaSolicitud"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartidaCreadaRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REQUEST_ID_CONFLICTIVO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "UUID o esquema inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GENERACION_FALLIDA o PERSISTENCIA_NO_DISPONIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Partidas"
+        ],
+        "summary": "Listar partidas propias",
+        "description": "Lista únicamente las partidas donde participa el jugador autenticado, ordenadas por creación descendente. Permite filtrar por estado (ESPERANDO_JUGADOR, EN_CURSO o FINALIZADA). Solo el creador recibe el código mientras espera.",
+        "operationId": "endpoint_listar_partidas_api_v1_partidas_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro opcional de estado: ESPERANDO_JUGADOR, EN_CURSO o FINALIZADA",
+              "title": "Estado"
+            },
+            "description": "Filtro opcional de estado: ESPERANDO_JUGADOR, EN_CURSO o FINALIZADA"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaPartidasRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Filtro estado inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partidas/unirse": {
+      "post": {
+        "tags": [
+          "Partidas"
+        ],
+        "summary": "Unirse a una partida mediante código",
+        "description": "Permite al segundo jugador ingresar usando el código de 6 caracteres. Genera la segunda flota, sortea quién empieza y pasa a EN_CURSO con revision=1. Impide unirse al propio juego o un tercer jugador.",
+        "operationId": "endpoint_unirse_partida_api_v1_partidas_unirse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnirsePartidaSolicitud"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VistaPartida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CODIGO_NO_ENCONTRADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INGRESO_NO_PERMITIDO o REQUEST_ID_CONFLICTIVO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Esquema o formato de código inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "GENERACION_FALLIDA o PERSISTENCIA_NO_DISPONIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/partidas/{id}": {
+      "get": {
+        "tags": [
+          "Partidas"
+        ],
+        "summary": "Consultar vista privada de la partida",
+        "description": "Devuelve la proyección privada VistaPartida para la cuenta autenticada (tablero propio, tablero de ataques, recursos propios, barcos enemigos ya hundidos y sonares propios). Nunca expone la flota intacta del rival.",
+        "operationId": "endpoint_obtener_partida_api_v1_partidas__id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VistaPartida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NO_PARTICIPANTE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PARTIDA_NO_ENCONTRADA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partidas/{id}/acciones": {
+      "post": {
+        "tags": [
+          "Partidas",
+          "Acciones"
+        ],
+        "summary": "Ejecutar una acción táctica (DISPARO, SONAR, MISIL o TERMINAR_TURNO)",
+        "description": "Resuelve de forma transaccional e idempotente una acción del turno activo verificando requestId, pertenencia, estado EN_CURSO, turno del actor, revisionBase, límites del tablero y recursos disponibles.",
+        "operationId": "endpoint_ejecutar_accion_api_v1_partidas__id__acciones_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Disparo"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Sonar"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Misil"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Cierre"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "tipo",
+                  "mapping": {
+                    "DISPARO": "#/components/schemas/Disparo",
+                    "SONAR": "#/components/schemas/Sonar",
+                    "MISIL": "#/components/schemas/Misil",
+                    "TERMINAR_TURNO": "#/components/schemas/Cierre"
+                  }
+                },
+                "title": "Accion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaAccion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SONAR_FUERA_DE_ZONA o MISIL_FUERA_DE_TABLERO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NO_PARTICIPANTE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PARTIDA_NO_ENCONTRADA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TURNO_AJENO, RECURSO_AGOTADO, PUNTOS_INSUFICIENTES, CASILLA_YA_ATACADA, MISIL_SIN_CASILLAS_NUEVAS, REVISION_DESACTUALIZADA, REQUEST_ID_CONFLICTIVO o PARTIDA_NO_ACTIVA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Esquema, tipo, UUID o coordenada inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PERSISTENCIA_NO_DISPONIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partidas/{id}/historial": {
+      "get": {
+        "tags": [
+          "Partidas"
+        ],
+        "summary": "Consultar historial filtrado de eventos",
+        "description": "Devuelve los eventos de la partida ordenados por eventoId ascendente. Para SONAR, solo el autor recibe centro y segmentosIntactos; el rival únicamente ve que se utilizó el sonar.",
+        "operationId": "endpoint_obtener_historial_api_v1_partidas__id__historial_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistorialRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NO_PARTICIPANTE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PARTIDA_NO_ENCONTRADA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partidas/{id}/resultado": {
+      "get": {
+        "tags": [
+          "Partidas"
+        ],
+        "summary": "Consultar ganador y resumen final de partida finalizada",
+        "description": "Devuelve el ganador y las estadísticas de ambos jugadores cuando la partida está FINALIZADA. Si aún no ha finalizado, responde 409 PARTIDA_NO_FINALIZADA.",
+        "operationId": "endpoint_obtener_resultado_api_v1_partidas__id__resultado_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPartidaRespuesta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NO_AUTENTICADO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NO_PARTICIPANTE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PARTIDA_NO_ENCONTRADA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PARTIDA_NO_FINALIZADA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BarcoEnemigoHundidoVista": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "PORTAAVIONES",
+              "DESTRUCTOR",
+              "SUBMARINO",
+              "PATRULLERO"
+            ],
+            "title": "Tipo",
+            "examples": [
+              "SUBMARINO"
+            ]
+          },
+          "casillas": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-J](?:[1-9]|10)$",
+              "examples": [
+                "D4",
+                "J10"
+              ]
+            },
+            "type": "array",
+            "title": "Casillas",
+            "examples": [
+              [
+                "H2",
+                "H3"
+              ]
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "casillas"
+        ],
+        "title": "BarcoEnemigoHundidoVista",
+        "description": "Información revelada únicamente cuando un barco enemigo ya fue hundido."
+      },
+      "BarcoPropioVista": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "PORTAAVIONES",
+              "DESTRUCTOR",
+              "SUBMARINO",
+              "PATRULLERO"
+            ],
+            "title": "Tipo",
+            "examples": [
+              "PORTAAVIONES"
+            ]
+          },
+          "casillas": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-J](?:[1-9]|10)$",
+              "examples": [
+                "D4",
+                "J10"
+              ]
+            },
+            "type": "array",
+            "title": "Casillas",
+            "examples": [
+              [
+                "A1",
+                "B1",
+                "C1",
+                "D1"
+              ]
+            ]
+          },
+          "impactos": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-J](?:[1-9]|10)$",
+              "examples": [
+                "D4",
+                "J10"
+              ]
+            },
+            "type": "array",
+            "title": "Impactos",
+            "examples": [
+              []
+            ]
+          },
+          "hundido": {
+            "type": "boolean",
+            "title": "Hundido",
+            "examples": [
+              false
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "casillas",
+          "impactos",
+          "hundido"
+        ],
+        "title": "BarcoPropioVista",
+        "description": "Estado de uno de los cuatro barcos propios."
+      },
+      "Cierre": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "33333333-3333-4333-8333-333333333333"
+            ]
+          },
+          "revisionBase": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revisionbase",
+            "examples": [
+              1
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "const": "TERMINAR_TURNO",
+            "title": "Tipo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "revisionBase",
+          "tipo"
+        ],
+        "title": "Cierre",
+        "description": "Variante de acción para cerrar voluntariamente el turno tras gastar al menos 1 punto."
+      },
+      "CrearPartidaSolicitud": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "11111111-1111-4111-8111-111111111111"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId"
+        ],
+        "title": "CrearPartidaSolicitud",
+        "description": "Cuerpo para POST /api/v1/partidas."
+      },
+      "Disparo": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "33333333-3333-4333-8333-333333333333"
+            ]
+          },
+          "revisionBase": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revisionbase",
+            "examples": [
+              1
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "const": "DISPARO",
+            "title": "Tipo"
+          },
+          "coordenada": {
+            "type": "string",
+            "pattern": "^[A-J](?:[1-9]|10)$",
+            "title": "Coordenada",
+            "examples": [
+              "D4"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "revisionBase",
+          "tipo",
+          "coordenada"
+        ],
+        "title": "Disparo",
+        "description": "Variante de acción para un disparo normal (costo 1 punto)."
+      },
+      "ErrorRespuesta": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "examples": [
+              "REVISION_DESACTUALIZADA"
+            ]
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje",
+            "examples": [
+              "Actualice la partida antes de actuar."
+            ]
+          },
+          "revisionActual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisionactual",
+            "examples": [
+              3
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "ErrorRespuesta",
+        "description": "Esquema normalizado de error del contrato HTTP."
+      },
+      "EstadisticasJugador": {
+        "properties": {
+          "jugadorId": {
+            "type": "string",
+            "title": "Jugadorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "partidasFinalizadas": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Partidasfinalizadas",
+            "examples": [
+              1
+            ]
+          },
+          "victorias": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Victorias",
+            "examples": [
+              1
+            ]
+          },
+          "derrotas": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Derrotas",
+            "examples": [
+              0
+            ]
+          },
+          "impactos": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Impactos",
+            "examples": [
+              11
+            ]
+          },
+          "casillasAtacadas": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Casillasatacadas",
+            "examples": [
+              12
+            ]
+          },
+          "precision": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Precision",
+            "examples": [
+              91.67
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "jugadorId",
+          "partidasFinalizadas",
+          "victorias",
+          "derrotas",
+          "impactos",
+          "casillasAtacadas",
+          "precision"
+        ],
+        "title": "EstadisticasJugador",
+        "description": "Respuesta de GET /api/v1/jugadores/me/estadisticas."
+      },
+      "EventoHistorialItem": {
+        "properties": {
+          "eventoId": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Eventoid",
+            "examples": [
+              1
+            ]
+          },
+          "turnoNumero": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Turnonumero",
+            "examples": [
+              1
+            ]
+          },
+          "ronda": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Ronda",
+            "examples": [
+              1
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "title": "Actorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "DISPARO",
+              "SONAR",
+              "MISIL",
+              "TERMINAR_TURNO"
+            ],
+            "title": "Tipo",
+            "examples": [
+              "DISPARO"
+            ]
+          },
+          "fecha": {
+            "type": "string",
+            "title": "Fecha",
+            "examples": [
+              "2026-10-07T12:01:15Z"
+            ]
+          },
+          "casillas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ResultadoCasillaItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casillas"
+          },
+          "barcosHundidos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BarcoEnemigoHundidoVista"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcoshundidos"
+          },
+          "centro": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-J](?:[1-9]|10)$",
+                "examples": [
+                  "D4",
+                  "J10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centro"
+          },
+          "segmentosIntactos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segmentosintactos"
+          },
+          "duracionTurnoSegundos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracionturnosegundos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eventoId",
+          "turnoNumero",
+          "ronda",
+          "actorId",
+          "tipo",
+          "fecha"
+        ],
+        "title": "EventoHistorialItem",
+        "description": "Evento individual filtrado por privacidad en GET /api/v1/partidas/{id}/historial."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HistorialRespuesta": {
+        "properties": {
+          "partidaId": {
+            "type": "string",
+            "title": "Partidaid",
+            "examples": [
+              "BN-EJ-01"
+            ]
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoHistorialItem"
+            },
+            "type": "array",
+            "title": "Eventos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partidaId",
+          "eventos"
+        ],
+        "title": "HistorialRespuesta",
+        "description": "Respuesta de GET /api/v1/partidas/{id}/historial."
+      },
+      "JugadorPublico": {
+        "properties": {
+          "jugadorId": {
+            "type": "string",
+            "title": "Jugadorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre",
+            "examples": [
+              "Ana Pérez"
+            ]
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias",
+            "examples": [
+              "ana_ucab"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "jugadorId",
+          "nombre",
+          "alias"
+        ],
+        "title": "JugadorPublico",
+        "description": "DTO público de jugador (nunca incluye hash ni contraseña)."
+      },
+      "ListaPartidasRespuesta": {
+        "properties": {
+          "partidas": {
+            "items": {
+              "$ref": "#/components/schemas/ResumenPartidaItem"
+            },
+            "type": "array",
+            "title": "Partidas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partidas"
+        ],
+        "title": "ListaPartidasRespuesta",
+        "description": "Respuesta de GET /api/v1/partidas."
+      },
+      "LoginSolicitud": {
+        "properties": {
+          "alias": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_-]{3,20}$",
+            "title": "Alias",
+            "examples": [
+              "ana_ucab"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Password",
+            "examples": [
+              "ClaveAna2026"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alias",
+          "password"
+        ],
+        "title": "LoginSolicitud",
+        "description": "Cuerpo para POST /api/v1/sesiones."
+      },
+      "Misil": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "33333333-3333-4333-8333-333333333333"
+            ]
+          },
+          "revisionBase": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revisionbase",
+            "examples": [
+              1
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "const": "MISIL",
+            "title": "Tipo"
+          },
+          "inicio": {
+            "type": "string",
+            "pattern": "^[A-J](?:[1-9]|10)$",
+            "title": "Inicio",
+            "examples": [
+              "D4"
+            ]
+          },
+          "orientacion": {
+            "type": "string",
+            "enum": [
+              "HORIZONTAL",
+              "VERTICAL"
+            ],
+            "title": "Orientacion",
+            "examples": [
+              "HORIZONTAL"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "revisionBase",
+          "tipo",
+          "inicio",
+          "orientacion"
+        ],
+        "title": "Misil",
+        "description": "Variante de acción para misil lineal de 3 casillas (costo 2 puntos, 1 uso)."
+      },
+      "ParticipanteResumen": {
+        "properties": {
+          "jugadorId": {
+            "type": "string",
+            "title": "Jugadorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias",
+            "examples": [
+              "ana_ucab"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "jugadorId",
+          "alias"
+        ],
+        "title": "ParticipanteResumen",
+        "description": "Identidad básica de un participante en una partida."
+      },
+      "PartidaCreadaRespuesta": {
+        "properties": {
+          "partidaId": {
+            "type": "string",
+            "title": "Partidaid",
+            "examples": [
+              "BN-EJ-01"
+            ]
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "examples": [
+              "BN7K2Q"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ESPERANDO_JUGADOR",
+              "EN_CURSO",
+              "FINALIZADA"
+            ],
+            "title": "Estado",
+            "default": "ESPERANDO_JUGADOR",
+            "examples": [
+              "ESPERANDO_JUGADOR"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0,
+            "examples": [
+              0
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "const": "TACTICO",
+            "title": "Modo",
+            "default": "TACTICO",
+            "examples": [
+              "TACTICO"
+            ]
+          },
+          "tamano": {
+            "type": "integer",
+            "title": "Tamano",
+            "default": 10,
+            "examples": [
+              10
+            ]
+          },
+          "creadorId": {
+            "type": "string",
+            "title": "Creadorid",
+            "examples": [
+              "J1"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "partidaId",
+          "codigo",
+          "creadorId"
+        ],
+        "title": "PartidaCreadaRespuesta",
+        "description": "Respuesta 201 de POST /api/v1/partidas."
+      },
+      "RegistroJugadorSolicitud": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre",
+            "examples": [
+              "Ana Pérez"
+            ]
+          },
+          "alias": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_-]{3,20}$",
+            "title": "Alias",
+            "examples": [
+              "ana_ucab"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Password",
+            "examples": [
+              "ClaveAna2026"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nombre",
+          "alias",
+          "password"
+        ],
+        "title": "RegistroJugadorSolicitud",
+        "description": "Cuerpo para POST /api/v1/jugadores."
+      },
+      "RespuestaAccion": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "33333333-3333-4333-8333-333333333333"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision",
+            "examples": [
+              2
+            ]
+          },
+          "resultado": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoAtaqueDetalle"
+              },
+              {
+                "$ref": "#/components/schemas/ResultadoSonarDetalle"
+              },
+              {
+                "$ref": "#/components/schemas/ResultadoCierreDetalle"
+              }
+            ],
+            "title": "Resultado",
+            "discriminator": {
+              "propertyName": "tipo",
+              "mapping": {
+                "DISPARO": "#/components/schemas/ResultadoAtaqueDetalle",
+                "MISIL": "#/components/schemas/ResultadoAtaqueDetalle",
+                "SONAR": "#/components/schemas/ResultadoSonarDetalle",
+                "TERMINAR_TURNO": "#/components/schemas/ResultadoCierreDetalle"
+              }
+            }
+          },
+          "vista": {
+            "$ref": "#/components/schemas/VistaPartida"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requestId",
+          "revision",
+          "resultado",
+          "vista"
+        ],
+        "title": "RespuestaAccion",
+        "description": "Respuesta confirmada 200 OK de POST /api/v1/partidas/{id}/acciones."
+      },
+      "ResultadoAtaqueDetalle": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "DISPARO",
+              "MISIL"
+            ],
+            "title": "Tipo",
+            "examples": [
+              "DISPARO"
+            ]
+          },
+          "casillas": {
+            "items": {
+              "$ref": "#/components/schemas/ResultadoCasillaItem"
+            },
+            "type": "array",
+            "title": "Casillas"
+          },
+          "barcosHundidos": {
+            "items": {
+              "$ref": "#/components/schemas/BarcoEnemigoHundidoVista"
+            },
+            "type": "array",
+            "title": "Barcoshundidos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "casillas"
+        ],
+        "title": "ResultadoAtaqueDetalle",
+        "description": "Detalle de resultado para DISPARO o MISIL."
+      },
+      "ResultadoCasillaItem": {
+        "properties": {
+          "coordenada": {
+            "type": "string",
+            "pattern": "^[A-J](?:[1-9]|10)$",
+            "title": "Coordenada",
+            "examples": [
+              "D4"
+            ]
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "AGUA",
+              "IMPACTO",
+              "HUNDIDO",
+              "YA_ATACADA"
+            ],
+            "title": "Resultado",
+            "examples": [
+              "IMPACTO"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "coordenada",
+          "resultado"
+        ],
+        "title": "ResultadoCasillaItem",
+        "description": "Resultado individual sobre una coordenada atacada."
+      },
+      "ResultadoCierreDetalle": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "TERMINAR_TURNO",
+            "title": "Tipo",
+            "default": "TERMINAR_TURNO"
+          },
+          "cierraTurno": {
+            "type": "boolean",
+            "title": "Cierraturno",
+            "default": true,
+            "examples": [
+              true
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResultadoCierreDetalle",
+        "description": "Detalle de resultado para TERMINAR_TURNO."
+      },
+      "ResultadoPartidaRespuesta": {
+        "properties": {
+          "partidaId": {
+            "type": "string",
+            "title": "Partidaid",
+            "examples": [
+              "BN-EJ-01"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "const": "FINALIZADA",
+            "title": "Estado",
+            "default": "FINALIZADA"
+          },
+          "ganadorId": {
+            "type": "string",
+            "title": "Ganadorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "finalizadaEn": {
+            "type": "string",
+            "title": "Finalizadaen",
+            "examples": [
+              "2026-10-07T12:15:00Z"
+            ]
+          },
+          "participantes": {
+            "items": {
+              "$ref": "#/components/schemas/ResumenParticipanteFinal"
+            },
+            "type": "array",
+            "title": "Participantes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "partidaId",
+          "ganadorId",
+          "finalizadaEn",
+          "participantes"
+        ],
+        "title": "ResultadoPartidaRespuesta",
+        "description": "Respuesta de GET /api/v1/partidas/{id}/resultado."
+      },
+      "ResultadoSonarDetalle": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "SONAR",
+            "title": "Tipo",
+            "default": "SONAR"
+          },
+          "centro": {
+            "type": "string",
+            "pattern": "^[A-J](?:[1-9]|10)$",
+            "title": "Centro",
+            "examples": [
+              "E4"
+            ]
+          },
+          "segmentosIntactos": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 0.0,
+            "title": "Segmentosintactos",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "centro",
+          "segmentosIntactos"
+        ],
+        "title": "ResultadoSonarDetalle",
+        "description": "Detalle de resultado para SONAR."
+      },
+      "ResumenParticipanteFinal": {
+        "properties": {
+          "jugadorId": {
+            "type": "string",
+            "title": "Jugadorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias",
+            "examples": [
+              "ana_ucab"
+            ]
+          },
+          "turnosJugados": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Turnosjugados",
+            "examples": [
+              8
+            ]
+          },
+          "impactos": {
+            "type": "integer",
+            "maximum": 11.0,
+            "minimum": 0.0,
+            "title": "Impactos",
+            "examples": [
+              11
+            ]
+          },
+          "casillasAtacadas": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Casillasatacadas",
+            "examples": [
+              12
+            ]
+          },
+          "barcosHundidos": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Barcoshundidos",
+            "examples": [
+              4
+            ]
+          },
+          "precision": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Precision",
+            "examples": [
+              91.67
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "jugadorId",
+          "alias",
+          "turnosJugados",
+          "impactos",
+          "casillasAtacadas",
+          "barcosHundidos",
+          "precision"
+        ],
+        "title": "ResumenParticipanteFinal",
+        "description": "Estadísticas de un participante dentro de una partida finalizada."
+      },
+      "ResumenPartidaItem": {
+        "properties": {
+          "partidaId": {
+            "type": "string",
+            "title": "Partidaid",
+            "examples": [
+              "BN-EJ-01"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ESPERANDO_JUGADOR",
+              "EN_CURSO",
+              "FINALIZADA"
+            ],
+            "title": "Estado",
+            "examples": [
+              "EN_CURSO"
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "const": "TACTICO",
+            "title": "Modo",
+            "default": "TACTICO",
+            "examples": [
+              "TACTICO"
+            ]
+          },
+          "tamano": {
+            "type": "integer",
+            "title": "Tamano",
+            "default": 10,
+            "examples": [
+              10
+            ]
+          },
+          "participantes": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteResumen"
+            },
+            "type": "array",
+            "title": "Participantes"
+          },
+          "turnoNumero": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Turnonumero",
+            "examples": [
+              1
+            ]
+          },
+          "jugadorActualId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jugadoractualid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "examples": [
+              1
+            ]
+          },
+          "creadaEn": {
+            "type": "string",
+            "title": "Creadaen",
+            "examples": [
+              "2026-10-07T12:00:00Z"
+            ]
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo",
+            "examples": [
+              "BN7K2Q"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "partidaId",
+          "estado",
+          "participantes",
+          "turnoNumero",
+          "revision",
+          "creadaEn"
+        ],
+        "title": "ResumenPartidaItem",
+        "description": "Elemento de lista en GET /api/v1/partidas."
+      },
+      "RivalVista": {
+        "properties": {
+          "jugadorId": {
+            "type": "string",
+            "title": "Jugadorid",
+            "examples": [
+              "J2"
+            ]
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias",
+            "examples": [
+              "luis_ucab"
+            ]
+          },
+          "barcosHundidos": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Barcoshundidos",
+            "examples": [
+              0
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "jugadorId",
+          "alias",
+          "barcosHundidos"
+        ],
+        "title": "RivalVista",
+        "description": "Información permitida del rival en VistaPartida (sin recursos privados ni flota intacta)."
+      },
+      "Salud": {
+        "properties": {
+          "disponible": {
+            "type": "boolean",
+            "title": "Disponible",
+            "default": true,
+            "examples": [
+              true
+            ]
+          },
+          "versionContrato": {
+            "type": "integer",
+            "title": "Versioncontrato",
+            "default": 1,
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "title": "Salud",
+        "description": "Respuesta de GET /api/v1/salud."
+      },
+      "SesionRespuesta": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "examples": [
+              "<TOKEN_GENERADO>"
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "const": "Bearer",
+            "title": "Tipo",
+            "default": "Bearer",
+            "examples": [
+              "Bearer"
+            ]
+          },
+          "expiraEnSegundos": {
+            "type": "integer",
+            "title": "Expiraensegundos",
+            "default": 43200,
+            "examples": [
+              43200
+            ]
+          },
+          "jugador": {
+            "$ref": "#/components/schemas/JugadorPublico"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "jugador"
+        ],
+        "title": "SesionRespuesta",
+        "description": "Respuesta de inicio de sesión POST /api/v1/sesiones."
+      },
+      "Sonar": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "33333333-3333-4333-8333-333333333333"
+            ]
+          },
+          "revisionBase": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revisionbase",
+            "examples": [
+              1
+            ]
+          },
+          "tipo": {
+            "type": "string",
+            "const": "SONAR",
+            "title": "Tipo"
+          },
+          "centro": {
+            "type": "string",
+            "pattern": "^[A-J](?:[1-9]|10)$",
+            "title": "Centro",
+            "examples": [
+              "E4"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "revisionBase",
+          "tipo",
+          "centro"
+        ],
+        "title": "Sonar",
+        "description": "Variante de acción para observación de sonar 3x3 (costo 2 puntos, 2 usos)."
+      },
+      "SonarPropioVista": {
+        "properties": {
+          "centro": {
+            "type": "string",
+            "pattern": "^[A-J](?:[1-9]|10)$",
+            "title": "Centro",
+            "examples": [
+              "E4"
+            ]
+          },
+          "segmentosIntactos": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 0.0,
+            "title": "Segmentosintactos",
+            "examples": [
+              2
+            ]
+          },
+          "turnoNumero": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Turnonumero",
+            "examples": [
+              3
+            ]
+          },
+          "fecha": {
+            "type": "string",
+            "title": "Fecha",
+            "examples": [
+              "2026-10-07T12:05:00Z"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "centro",
+          "segmentosIntactos",
+          "turnoNumero",
+          "fecha"
+        ],
+        "title": "SonarPropioVista",
+        "description": "Observación privada de sonar realizada por el propio jugador."
+      },
+      "UnirsePartidaSolicitud": {
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requestid",
+            "examples": [
+              "22222222-2222-4222-8222-222222222222"
+            ]
+          },
+          "codigo": {
+            "type": "string",
+            "maxLength": 6,
+            "minLength": 6,
+            "pattern": "^[A-Z0-9]{6}$",
+            "title": "Codigo",
+            "examples": [
+              "BN7K2Q"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "requestId",
+          "codigo"
+        ],
+        "title": "UnirsePartidaSolicitud",
+        "description": "Cuerpo para POST /api/v1/partidas/unirse."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VistaPartida": {
+        "properties": {
+          "partidaId": {
+            "type": "string",
+            "title": "Partidaid",
+            "examples": [
+              "BN-EJ-01"
+            ]
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ESPERANDO_JUGADOR",
+              "EN_CURSO",
+              "FINALIZADA"
+            ],
+            "title": "Estado",
+            "examples": [
+              "EN_CURSO"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "examples": [
+              2
+            ]
+          },
+          "modo": {
+            "type": "string",
+            "const": "TACTICO",
+            "title": "Modo",
+            "default": "TACTICO",
+            "examples": [
+              "TACTICO"
+            ]
+          },
+          "tamano": {
+            "type": "integer",
+            "title": "Tamano",
+            "default": 10,
+            "examples": [
+              10
+            ]
+          },
+          "participantes": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteResumen"
+            },
+            "type": "array",
+            "title": "Participantes"
+          },
+          "orden": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteResumen"
+            },
+            "type": "array",
+            "title": "Orden"
+          },
+          "turnoNumero": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Turnonumero",
+            "examples": [
+              1
+            ]
+          },
+          "ronda": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ronda",
+            "examples": [
+              1
+            ]
+          },
+          "jugadorActualId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jugadoractualid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "puntosRestantes": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Puntosrestantes",
+            "examples": [
+              1
+            ]
+          },
+          "inicioTurno": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicioturno",
+            "examples": [
+              "2026-10-07T12:01:00Z"
+            ]
+          },
+          "yo": {
+            "$ref": "#/components/schemas/YoVista"
+          },
+          "rival": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RivalVista"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tableroPropio": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 10,
+            "title": "Tableropropio",
+            "examples": [
+              [
+                "BBBB~~~~~~",
+                "~~~~~~~~~~",
+                "~~~~~B~~~~",
+                "~~~~~B~~~~",
+                "~~~~~B~~~~",
+                "~~~~~~~~B~",
+                "~~~~~~~~B~",
+                "~BB~~~~~~~",
+                "~~~~~~~~~~",
+                "~~~~~~~~~~"
+              ]
+            ]
+          },
+          "tableroAtaques": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 10,
+            "title": "Tableroataques",
+            "examples": [
+              [
+                "??????????",
+                "??????????",
+                "??????????",
+                "???X??????",
+                "??????????",
+                "??????????",
+                "??????????",
+                "??????????",
+                "??????????",
+                "??????????"
+              ]
+            ]
+          },
+          "barcosPropios": {
+            "items": {
+              "$ref": "#/components/schemas/BarcoPropioVista"
+            },
+            "type": "array",
+            "title": "Barcospropios"
+          },
+          "barcosEnemigosHundidos": {
+            "items": {
+              "$ref": "#/components/schemas/BarcoEnemigoHundidoVista"
+            },
+            "type": "array",
+            "title": "Barcosenemigoshundidos"
+          },
+          "sonaresPropios": {
+            "items": {
+              "$ref": "#/components/schemas/SonarPropioVista"
+            },
+            "type": "array",
+            "title": "Sonarespropios"
+          },
+          "ganadorId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ganadorid",
+            "examples": [
+              null
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "partidaId",
+          "estado",
+          "revision",
+          "participantes",
+          "orden",
+          "turnoNumero",
+          "ronda",
+          "puntosRestantes",
+          "yo",
+          "tableroPropio",
+          "tableroAtaques",
+          "barcosPropios",
+          "barcosEnemigosHundidos",
+          "sonaresPropios"
+        ],
+        "title": "VistaPartida",
+        "description": "Proyección privada de una partida para el participante solicitante."
+      },
+      "YoVista": {
+        "properties": {
+          "jugadorId": {
+            "type": "string",
+            "title": "Jugadorid",
+            "examples": [
+              "J1"
+            ]
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias",
+            "examples": [
+              "ana_ucab"
+            ]
+          },
+          "sonaresRestantes": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Sonaresrestantes",
+            "examples": [
+              2
+            ]
+          },
+          "misilesRestantes": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Misilesrestantes",
+            "examples": [
+              1
+            ]
+          },
+          "impactos": {
+            "type": "integer",
+            "maximum": 11.0,
+            "minimum": 0.0,
+            "title": "Impactos",
+            "examples": [
+              1
+            ]
+          },
+          "casillasAtacadas": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Casillasatacadas",
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "jugadorId",
+          "alias",
+          "sonaresRestantes",
+          "misilesRestantes",
+          "impactos",
+          "casillasAtacadas"
+        ],
+        "title": "YoVista",
+        "description": "Estado de recursos y conteos propios en VistaPartida."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Token opaco devuelto por POST /api/v1/sesiones. Enviar como Authorization: Bearer <token>.",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Salud",
+      "description": "Verificación de disponibilidad del servidor, versión del contrato y conexión SQLite."
+    },
+    {
+      "name": "Jugadores",
+      "description": "Registro público de cuentas, consulta de perfil propio y estadísticas personales."
+    },
+    {
+      "name": "Sesiones",
+      "description": "Autenticación con Argon2 (pwdlib), emisión de tokens Bearer opacos (12h) y cierre de sesión."
+    },
+    {
+      "name": "Partidas",
+      "description": "Creación de partidas tácticas 10x10, ingreso por código, vistas privadas filtradas, historial y resultado final."
+    },
+    {
+      "name": "Acciones",
+      "description": "Ejecución transaccional e idempotente de variantes tácticas (DISPARO, SONAR, MISIL, TERMINAR_TURNO)."
+    }
+  ]
+}

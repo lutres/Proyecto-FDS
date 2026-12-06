@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: batalla-python-api
+    environment:
+      - APP_ENV=docker
+      # Si tu backend lee una ruta para la base de datos SQLite, pásala aquí:
+      - DB_PATH=/backend/data/batalla_naval.db
+    volumes:
+      - datos-partida:/app/data
+    ports:
+      - "8000:8000"
+    networks:
+      juego-red:
+
+  java-client:
+    build:
+      context: ./cliente-java
+      dockerfile: Dockerfile
+    container_name: batalla-java-app
+    environment:
+      - BATALLA_NAVAL_BASE_URL=http://backend:8000/api/v1
+    depends_on:
+      backend:
+        condition: service_started
+    stdin_open: true
+    tty: true
+    networks:
+      juego-red:
+
+volumes:
+  datos-partida:
+
+networks:
+  juego-red:
+    driver: bridge

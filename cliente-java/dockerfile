@@ -1,0 +1,17 @@
+FROM maven:3.9-eclipse-temurin-22 AS build
+WORKDIR /app
+
+COPY pom.xml .
+RUN mvn -q dependency:go-offline dependency:copy-dependencies -DoutputDirectory=/app/libs
+
+COPY src ./src
+RUN mvn -q package -DskipTests
+
+FROM eclipse-temurin:22-jre
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar ./app.jar
+COPY --from=build /app/libs/*.jar ./libs/
+
+# Cambia "ucab.batallanaval.Main" por el paquete y clase real con tu método main
+CMD ["java", "-cp", "app.jar:libs/*", "ucab.batallanaval.Main"]

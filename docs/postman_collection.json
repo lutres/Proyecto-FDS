@@ -1,0 +1,884 @@
+{
+  "info": {
+    "_postman_id": "b1a74110-1234-4c9a-9f11-000000000002",
+    "name": "Batalla Naval táctica - Fase 1",
+    "description": "Colección oficial de pruebas HTTP para la API de Batalla Naval Táctica (/api/v1), con scripts de captura de tokens, preparación de UUID requestId y revisionBase, pruebas de idempotencia y carpeta de pruebas negativas obligatorias.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Salud y Cuentas Públicas",
+      "item": [
+        {
+          "name": "GET /salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Salud disponible y versionContrato = 1', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.disponible).to.eql(true);",
+                  "    pm.expect(body.versionContrato).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/salud",
+              "host": ["{{base_url}}"],
+              "path": ["salud"]
+            }
+          }
+        },
+        {
+          "name": "POST /jugadores - Registrar Ana",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registro de Ana (201 o 409 si ya existe)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Pérez\",\n  \"alias\": \"ana_ucab\",\n  \"password\": \"ClaveAna2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/jugadores",
+              "host": ["{{base_url}}"],
+              "path": ["jugadores"]
+            }
+          }
+        },
+        {
+          "name": "POST /jugadores - Registrar Luis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registro de Luis (201 o 409 si ya existe)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([201, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Luis Gómez\",\n  \"alias\": \"luis_ucab\",\n  \"password\": \"ClaveLuis2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/jugadores",
+              "host": ["{{base_url}}"],
+              "path": ["jugadores"]
+            }
+          }
+        },
+        {
+          "name": "POST /sesiones - Iniciar sesión Ana",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sesion creada', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('token_ana', data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alias\": \"ana_ucab\",\n  \"password\": \"ClaveAna2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/sesiones",
+              "host": ["{{base_url}}"],
+              "path": ["sesiones"]
+            }
+          }
+        },
+        {
+          "name": "POST /sesiones - Iniciar sesión Luis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sesion creada para Luis', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('token_luis', data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"alias\": \"luis_ucab\",\n  \"password\": \"ClaveLuis2026\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/sesiones",
+              "host": ["{{base_url}}"],
+              "path": ["sesiones"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Ciclo de Partida (Ana y Luis)",
+      "item": [
+        {
+          "name": "GET /jugadores/me (Ana)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jugadores/me",
+              "host": ["{{base_url}}"],
+              "path": ["jugadores", "me"]
+            }
+          }
+        },
+        {
+          "name": "POST /partidas - Crear partida (Ana)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Partida creada en ESPERANDO_JUGADOR y revision 0', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.estado).to.eql('ESPERANDO_JUGADOR');",
+                  "    pm.expect(body.revision).to.eql(0);",
+                  "    pm.environment.set('partida_id', body.partidaId);",
+                  "    pm.environment.set('codigo', body.codigo);",
+                  "    pm.environment.set('revision_actual', body.revision);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas",
+              "host": ["{{base_url}}"],
+              "path": ["partidas"]
+            }
+          }
+        },
+        {
+          "name": "POST /partidas/unirse - Ingresar con código (Luis)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Luis se une y la partida pasa a EN_CURSO con revision 1', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.estado).to.eql('EN_CURSO');",
+                  "    pm.expect(body.revision).to.eql(1);",
+                  "    pm.environment.set('revision_actual', body.revision);",
+                  "    pm.environment.set('request_id', '');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_luis}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"codigo\": \"{{codigo}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/unirse",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "unirse"]
+            }
+          }
+        },
+        {
+          "name": "GET /partidas/{{partida_id}} - Vista Privada de Ana",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Vista privada de Ana recibida', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.yo.alias).to.eql('ana_ucab');",
+                  "    pm.environment.set('revision_actual', body.revision);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}"]
+            }
+          }
+        },
+        {
+          "name": "GET /partidas/{{partida_id}} - Vista Privada de Luis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Vista privada de Luis recibida', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.yo.alias).to.eql('luis_ucab');",
+                  "    pm.environment.set('revision_actual', body.revision);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_luis}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Acciones Tácticas e Idempotencia (Sección 26)",
+      "item": [
+        {
+          "name": "POST /partidas/{{partida_id}}/acciones - DISPARO D4 (con soporte de reintento idempotente)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('request_id')) {",
+                  "  pm.environment.set('request_id', pm.variables.replaceIn('{{$guid}}'));",
+                  "  pm.environment.set('revision_base', pm.environment.get('revision_actual'));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Accion confirmada', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.revision).to.eql(body.vista.revision);",
+                  "  pm.expect(body.vista.tamano).to.eql(10);",
+                  "  pm.expect(body.resultado.tipo).to.eql('DISPARO');",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set('revision_actual', pm.response.json().revision);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{request_id}}\",\n  \"revisionBase\": {{revision_base}},\n  \"tipo\": \"DISPARO\",\n  \"coordenada\": \"D4\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "POST /partidas/{{partida_id}}/acciones - SONAR E4",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": {{revision_actual}},\n  \"tipo\": \"SONAR\",\n  \"centro\": \"E4\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "POST /partidas/{{partida_id}}/acciones - MISIL D4 HORIZONTAL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": {{revision_actual}},\n  \"tipo\": \"MISIL\",\n  \"inicio\": \"D4\",\n  \"orientacion\": \"HORIZONTAL\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "POST /partidas/{{partida_id}}/acciones - TERMINAR_TURNO",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": {{revision_actual}},\n  \"tipo\": \"TERMINAR_TURNO\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "GET /partidas/{{partida_id}}/historial",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/historial",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "historial"]
+            }
+          }
+        },
+        {
+          "name": "GET /jugadores/me/estadisticas",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/jugadores/me/estadisticas",
+              "host": ["{{base_url}}"],
+              "path": ["jugadores", "me", "estadisticas"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Pruebas Negativas Obligatorias (Sección 26)",
+      "item": [
+        {
+          "name": "Negativa 01: Sin token -> 401 NO_AUTENTICADO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza sin token con 401 NO_AUTENTICADO', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('NO_AUTENTICADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Negativa 02: Usuario ajeno -> 403 NO_PARTICIPANTE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza usuario ajeno con 403 NO_PARTICIPANTE', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('NO_PARTICIPANTE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_intruso}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Negativa 03: Coordenada K1 inválida -> 422 ESQUEMA_INVALIDO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza coordenada K1 con 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": {{revision_actual}},\n  \"tipo\": \"DISPARO\",\n  \"coordenada\": \"K1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "Negativa 04: Sonar en borde A1 -> 400 SONAR_FUERA_DE_ZONA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza sonar en A1 con 400 SONAR_FUERA_DE_ZONA', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('SONAR_FUERA_DE_ZONA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": {{revision_actual}},\n  \"tipo\": \"SONAR\",\n  \"centro\": \"A1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "Negativa 05: Misil fuera de tablero I4 HORIZONTAL -> 400 MISIL_FUERA_DE_TABLERO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza misil I4 HORIZONTAL con 400 MISIL_FUERA_DE_TABLERO', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('MISIL_FUERA_DE_TABLERO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": {{revision_actual}},\n  \"tipo\": \"MISIL\",\n  \"inicio\": \"I4\",\n  \"orientacion\": \"HORIZONTAL\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "Negativa 06: Revisión vieja -> 409 REVISION_DESACTUALIZADA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza revision vieja con 409 REVISION_DESACTUALIZADA', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('REVISION_DESACTUALIZADA');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{$guid}}\",\n  \"revisionBase\": 0,\n  \"tipo\": \"DISPARO\",\n  \"coordenada\": \"A1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        },
+        {
+          "name": "Negativa 07: Mismo UUID con distinto cuerpo -> 409 REQUEST_ID_CONFLICTIVO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza mismo UUID con otro cuerpo con 409 REQUEST_ID_CONFLICTIVO', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.json().codigo).to.eql('REQUEST_ID_CONFLICTIVO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_ana}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{request_id}}\",\n  \"revisionBase\": {{revision_base}},\n  \"tipo\": \"DISPARO\",\n  \"coordenada\": \"C4\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/partidas/{{partida_id}}/acciones",
+              "host": ["{{base_url}}"],
+              "path": ["partidas", "{{partida_id}}", "acciones"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+# Ignorar entornos virtuales de Python y cachés
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Ignorar bases de datos SQLite y archivos temporales
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend/data/*.db
+
+# Ignorar artefactos de compilación de Maven / Java
+cliente-java/target/
+*.class
+*.log
+*.jar
+
+# Ignorar tokens, credenciales y configuraciones privadas locales
+*.token
+*.secret
+.env
+config.local.properties
+
+# Ignorar archivos de sistema e IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
